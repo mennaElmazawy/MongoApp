@@ -1,0 +1,175 @@
+// 1.Create an explicit collection named “books” with a validation rule to ensure that each
+document has a non-empty “title” field.
+
+db.createCollection("books",{
+    validator: {
+        $jsonSchema: {
+            bsonType: "object",
+            required: ["title"],
+            properties: {
+                title: {
+                    bsonType: "string",
+                    minLength: 1,
+                    description: "title must be a non-empty string"
+                }
+            }
+        }
+    },
+    // validationLevel: "strict",
+    // validationAction: "error"
+})
+
+
+//2.Create an implicit collection by inserting data directly into a new collection named
+“authors”.
+
+db.authors.insertOne({
+  name: "Author1",
+  nationality: "British"
+})
+
+//3.Create a capped collection named “logs” with a size limit of 1MB. 
+
+db.createCollection("logs", {
+  capped: true,
+  size: 1024 * 1024
+})
+
+//4.Create an index on the books collection for the title field.
+
+db.books.createIndex({title: 1})
+
+// 5.Insert one document into the books collection.
+
+//db.books.insertOne({
+    "title":"book1",
+    "author":"Ali",
+    "year":1937,
+    "genres":["fantasy", "Adventure"]
+});
+
+//6.Insert multiple documents into the books collection with at least three records.
+
+db.books.insertMany([
+  {
+    "title":"future",
+    "author":"george orwell",
+    "year":2020,
+    "genres":["science fiction"]
+},
+  {
+    "title":"to kill a mockingbird",
+    "author":"Harper tee",
+    "year":1960,
+    "genres":["classic", "fiction"]
+},
+  {
+    "title":"brave new world",
+    "author":"Aldous Huxley",
+    "year":2006,
+    "genres":["Distopian", "science fiction"]
+}
+])
+
+
+//7. Insert a new log into the logs collection.
+
+db.logs.insertOne({
+  book_id: ObjectId("697b9e959a2a266a1e8e2102"),
+  action: "borrowed",
+  createdAt: new Date()
+})
+
+//8.Update the book with title “Future” change the year to be 2022.
+
+db.books.updateOne(
+  { title: "future" },
+  { $set: { year: 2022 } }
+)
+
+//9.Find a Book with title “Brave New World”.
+
+db.books.findOne({ title: "Brave New World" })
+
+//10.Find all books published between 1990 and 2010.
+
+db.books.find({
+  year: { $gte: 1990, $lte: 2010 }
+})
+
+
+//11.Find books where the genre includes "Science Fiction".
+
+db.books.find({
+  genres: { $in: ["science fiction"] }
+})
+
+or =>  db.collection("books").find({ genres:"science fiction"  }).toArray();
+
+//12.Skip the first two books, limit the results to the next three, sorted by year in descending
+order.
+
+db.books.find().sort({ year: -1 }).skip(2).limit(3)  //sorting first then skip and limit
+db.books.find().skip(2).limit(3).sort({ year: -1 })  //skip and limit first then sorting
+
+
+//13.Find books where the year field stored as an integer.
+
+db.books.find({ year: { $type: "int" }})
+
+//14.Find all books where the genres field does not include any of the genres "Horror" or
+"Science Fiction".
+
+db.books.find({genres: { $nin: ["Horror", "science fiction"] }})
+
+
+//15.Delete all books published before 2000.
+
+db.books.deleteMany({ year: { $lt: 2000 }});
+
+
+//16.Using aggregation Functions, Filter books published after 2000 and sort them by year
+descending.
+
+db.books.aggregate([
+  { $match: { year: { $gt: 2000 } } },
+  { $sort: { year: -1 } }
+])
+
+//17.Using aggregation functions, Find all books published after the year 2000. For each
+matching book, show only the title, author, and year fields.
+
+
+db.books.aggregate([
+  {
+    $match: {
+      year: { $gt: 2000 }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      title: 1,
+      author: 1,
+      year: 1
+    }
+  }
+])
+
+//18.Using aggregation functions,break an array of genres into separate documents.
+
+db.books.aggregate([{ $unwind: "$genres" }])
+
+
+//19.Using aggregation functions, Join the books collection with the logs collection.
+
+db.books.aggregate([
+  {
+    $lookup: {
+      from: "logs",
+      localField: "_id",
+      foreignField: "book_id",
+      as: "logs"
+    }
+  }
+])
